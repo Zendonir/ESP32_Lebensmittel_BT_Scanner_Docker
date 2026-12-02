@@ -55,10 +55,16 @@
     /* Inventar kompakt: Name und Resttage in einer Zeile, darunter der Rest.
        Von der Etikettnummer stehen nur die letzten Stellen da (.nr) - genug,
        um bei gleichen Packungen die richtige fuer den Nachdruck zu finden. */
-    .swipe-inner .kopf { display: flex; align-items: center; gap: 8px; }
+    .swipe-inner .kopf { display: flex; align-items: flex-start; gap: 8px; }
     .swipe-inner .kopf .nr { flex: none; font-family: var(--mono); font-size: 12px; color: var(--muted);
       padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; }
-    .swipe-inner .kopf .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Name und Angaben duerfen zweizeilig werden, erst danach "…" -
+       "Lust auf Torte Spaghetti B…" und der Lagerort mit MHD gingen sonst
+       schon nach einer Zeile verloren. */
+    .swipe-inner .kopf .t, #m-list .swipe-inner .s {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+      overflow: hidden; overflow-wrap: anywhere; }
+    .swipe-inner .kopf .t { flex: 1; min-width: 0; }
     .swipe-inner .kopf .pill { flex: none; }
     #m-list { gap: 6px; }
     /* Gruppe gleicher Produkte: Kopf wie eine Karte, aufgeklappt die
@@ -117,7 +123,6 @@
     #einlagern .ef-mhd button { flex: none; width: 52px; padding: 0; font-size: 20px; margin-left: -1px;
       border-top-left-radius: 0; border-bottom-left-radius: 0; }
     #m-list .swipe-inner { padding: 8px 12px; }
-    #m-list .swipe-inner .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     nav.bottom {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
