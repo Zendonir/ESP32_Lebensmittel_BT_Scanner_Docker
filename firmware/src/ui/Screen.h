@@ -36,6 +36,13 @@ public:
 
     // Ueberlagerungen, die den Bildschirminhalt nicht ersetzen.
     void toast(const String &text, const String &level);
+    // Meldung ueber den ganzen Bildschirm. Farbe, Titel und Zeilen kommen vom
+    // Server ({farbe, titel, zeilen, ms}). Sie verschwindet von selbst oder
+    // bei der naechsten Bedienung.
+    void toastFull(JsonObject voll);
+    // Vollbildmeldung wegnehmen. true heisst: es stand eine da - eine
+    // Beruehrung soll dann nur sie schliessen und nichts darunter ausloesen.
+    bool dismissFull();
     void setBanner(const String &text);   // Dauerhinweis, z.B. "kein Server"
     void showBoot(const String &line1, const String &line2 = "");
     void setBrightness(uint8_t percent);
@@ -104,6 +111,7 @@ private:
     // Bit N gesetzt = Ziffer N erlaubt.
     uint16_t datePadValidDigits() const;
     void drawToast();
+    void drawToastFull();
     void commit();
 
     // Zeichen, das eine Taste bei aktuellem Umschalt-/Zifferzustand einfuegt.
@@ -149,6 +157,9 @@ private:
     String   _toastText;
     String   _toastLevel;
     uint32_t _toastUntil = 0;
+    bool     _toastFull  = false;       // ganzer Bildschirm statt Streifen
+    uint16_t _toastColor = 0;
+    std::vector<String> _toastLines;
     String   _banner;
     int16_t  _bodyY = 66;   // Oberkante des Inhalts, siehe bodyTop()
     uint8_t  _brightness = 80;

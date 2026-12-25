@@ -134,10 +134,32 @@ void Screen::apply(JsonDocument &doc) {
 
 void Screen::toast(const String &text, const String &level) {
     wake();   // eine Meldung, die niemand sieht, ist keine
+    _toastFull = false;
     _toastText = text;
     _toastLevel = level;
     _toastUntil = millis() + 2500;
     redraw();
+}
+
+void Screen::toastFull(JsonObject voll) {
+    wake();
+    _toastFull = true;
+    _toastText = String(voll["titel"] | "");
+    _toastColor = parseColor(voll["farbe"] | "", C_PRIMARY);
+    _toastLines.clear();
+    for (JsonVariant zeile : voll["zeilen"].as<JsonArray>()) {
+        _toastLines.push_back(String(zeile | ""));
+    }
+    _toastUntil = millis() + (uint32_t)constrain(voll["ms"] | 2500, 500, 10000);
+    redraw();
+}
+
+bool Screen::dismissFull() {
+    if (!_toastUntil || !_toastFull) return false;
+    _toastUntil = 0;
+    _toastFull = false;
+    redraw();
+    return true;
 }
 
 void Screen::setBanner(const String &text) {
@@ -171,6 +193,7 @@ void Screen::loop() {
     }
     if (_toastUntil && millis() > _toastUntil) {
         _toastUntil = 0;
+        _toastFull = false;
         _toastText = "";
         redraw();
     }
@@ -182,6 +205,13 @@ void Screen::loop() {
 void Screen::redraw() {
     if (!_ready) return;
     _hits.clear();
+    if (_toastUntil && _toastFull) {
+        // Deckt alles ab; der Bildschirm darunter wird beim Wegnehmen
+        // gezeichnet, auch wenn inzwischen ein neuer angekommen ist.
+        drawToastFull();
+        commit();
+        return;
+    }
     _spr.fillSprite(C_BG);
 
     _bodyY = bodyTop();
@@ -1028,6 +1058,28 @@ void Screen::drawToast() {
     _spr.setTextFont(4);
     _spr.setTextColor(TFT_WHITE, bg);
     _spr.drawString(_toastText, W / 2, H - h / 2 - 10);
+    _spr.setTextDatum(TL_DATUM);
+}
+
+void Screen::drawToastFull() {
+    // Weiss auf kraeftiger Farbe, Titel gross: soll aus zwei Metern zu
+    // erkennen sein, mit dem Scanner in der Hand.
+    static constexpr int16_t TITLE = 64, LINE = 38;
+    const int16_t total = TITLE + LINE * (int16_t)_toastLines.size();
+    int16_t y = (H - total) / 2 + TITLE / 2;
+
+    _spr.fillSprite(_toastColor);
+    _spr.setTextDatum(MC_DATUM);
+    _spr.setTextColor(TFT_WHITE, _toastColor);
+    // fitText() setzt die Schrift und muss deshalb vor drawString() laufen.
+    const String title = fitText(_toastText, W - 24, 6);
+    _spr.drawString(title, W / 2, y);
+    y += TITLE / 2 + LINE / 2;
+    for (const String &line : _toastLines) {
+        const String text = fitText(line, W - 24, 4);
+        _spr.drawString(text, W / 2, y);
+        y += LINE;
+    }
     _spr.setTextDatum(TL_DATUM);
 }
 
