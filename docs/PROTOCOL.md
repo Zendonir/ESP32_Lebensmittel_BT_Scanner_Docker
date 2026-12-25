@@ -40,6 +40,7 @@ Sonst speichert der Server den vorherigen Wert.
 |---|---|---|
 | `screen` | siehe unten | Vollständige Bildschirmbeschreibung |
 | `toast` | `text`, `level` (`info`/`success`/`warn`/`error`) | Kurzmeldung über dem Inhalt |
+| `toast` mit `voll` | zusätzlich `voll: {titel, farbe, zeilen, ms}` | Meldung über den ganzen Bildschirm (Fähigkeit `vollbild`); Tipp, Taste oder nächster Scan schließt sie. Ältere Firmware zeigt nur `text` |
 | `beep` | `pattern` (`ok`/`error`/`warn`/`scan`/`print`) | Signalton |
 | `print` | `job`, `chars`, `blocks` | Druckauftrag |
 | `config` | `brightness`, `beep`, `idle_seconds` | Anzeigeeinstellungen |

@@ -1417,6 +1417,14 @@ async def _save_draft(session: AsyncSession, sess: DeviceSession) -> None:
     ]
     sess.stack = [HOME, RESULT]
     await hub.send_to(sess.device_id, proto.beep("print" if jobs else "ok"))
+    # Nur wer es im Vollbild kann: als Streifen laege die Meldung auf den
+    # Knoepfen des Ergebnis-Bildschirms, der dasselbe schon sagt.
+    if proto.VOLLBILD in (sess.caps or set()):
+        mhd = to_display(draft.expiry_date)
+        await hub.send_to(sess.device_id, proto.toast_voll(
+            f"{draft.name} eingelagert", "Eingelagert", proto.FARBE_EIN,
+            [draft.name, f"MHD {mhd}" if mhd else "", _ort_zeile(sess.location),
+             f"{len(items)} Etiketten" if len(items) > 1 else ""]))
     await flush_print_queue(session, sess.device_id)
     await hub.notify_ui("inventory")
 
@@ -1462,6 +1470,10 @@ async def on_scan(session: AsyncSession, sess: DeviceSession, code: str) -> None
     await push_screen(session, sess)
 
 
+def _ort_zeile(ort: str | None) -> str:
+    return f"Ort {ort}" if ort else ""
+
+
 async def _scan_label(session, sess, code) -> None:
     """Ein eigenes Etikett wurde gescannt."""
     item = await inv.find_active_by_label(session, code)
@@ -1471,7 +1483,9 @@ async def _scan_label(session, sess, code) -> None:
         await session.commit()
         await hub.send_to(sess.device_id, proto.beep("ok"))
         await hub.send_to(
-            sess.device_id, proto.toast(f"{item.name} ausgelagert", "success")
+            sess.device_id, proto.toast_voll(
+                f"{item.name} ausgelagert", "Ausgelagert", proto.FARBE_AUS,
+                [item.name, item.label, _ort_zeile(item.location)])
         )
         await hub.notify_ui("inventory")
         sess.reset()
@@ -1487,7 +1501,9 @@ async def _scan_label(session, sess, code) -> None:
         await session.commit()
         await hub.send_to(sess.device_id, proto.beep("ok"))
         await hub.send_to(
-            sess.device_id, proto.toast(f"{restored.name} zurückgebucht", "success")
+            sess.device_id, proto.toast_voll(
+                f"{restored.name} zurückgebucht", "Eingelagert", proto.FARBE_EIN,
+                [restored.name, f"{restored.label} zurückgebucht", _ort_zeile(restored.location)])
         )
         await hub.notify_ui("inventory")
         sess.reset()

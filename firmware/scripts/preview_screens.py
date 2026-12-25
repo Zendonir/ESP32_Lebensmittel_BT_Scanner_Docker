@@ -510,6 +510,22 @@ def draw_message(c, screen):
         y += 30 if i == 0 else 22
 
 
+def render_voll(voll) -> Canvas:
+    """Vollbildmeldung (toast mit `voll`), siehe Screen::drawToastFull()."""
+    c = Canvas()
+    farbe = parse_color(voll.get("farbe"), C_PRIMARY)
+    zeilen = voll.get("zeilen", [])
+    title_h, line_h = 64, 38
+    y = (H - title_h - line_h * len(zeilen)) // 2 + title_h // 2
+    c.rect(0, 0, W, H, farbe)
+    c.string(fit_text(c, voll.get("titel", ""), W - 24, 6), W // 2, y, (255, 255, 255), "MC")
+    y += title_h // 2 + line_h // 2
+    for zeile in zeilen:
+        c.string(fit_text(c, zeile, W - 24, 4), W // 2, y, (255, 255, 255), "MC")
+        y += line_h
+    return c
+
+
 def render(screen) -> Canvas:
     c = Canvas()
     c.body_y = body_top(screen)

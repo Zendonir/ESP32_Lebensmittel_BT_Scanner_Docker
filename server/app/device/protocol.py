@@ -19,7 +19,9 @@ Geraet -> Server
 
 Server -> Geraet
     screen      siehe screen()
-    toast       {text, level}
+    toast       {text, level, voll?: {titel, farbe, zeilen, ms}}
+                mit `voll` ueber den ganzen Bildschirm (Faehigkeit "vollbild");
+                aeltere Firmware zeigt nur text
     beep        {pattern}   ok · scan · print · warn · error · ort (Lagerort waehlen)
     print       {job, chars, blocks}
     config      {brightness, beep, idle_seconds, scanner_minutes, label_prefix,
@@ -89,6 +91,19 @@ def screen(
 
 def toast(text: str, level: str = "info") -> dict:
     return {"t": "toast", "text": latin1(text), "level": level}
+
+
+# Faehigkeit der Firmware: Meldung ueber den ganzen Bildschirm.
+VOLLBILD = "vollbild"
+FARBE_EIN = "#2E7D32"
+FARBE_AUS = "#C62828"
+
+
+def toast_voll(text: str, titel: str, farbe: str, zeilen: list[str], ms: int = 2500) -> dict:
+    """Vollbildmeldung. Bewusst ein Merkmal am toast und kein neuer Typ: eine
+    aeltere Firmware zeigt dann `text` als gewoehnliche Kurzmeldung."""
+    return {**toast(text, "success"), "voll": latin1_tief({
+        "titel": titel, "farbe": farbe, "zeilen": [z for z in zeilen if z], "ms": ms})}
 
 
 def beep(pattern: str = "ok") -> dict:

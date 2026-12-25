@@ -189,7 +189,8 @@ static void onServerMessage(JsonDocument &doc) {
         batchSize = 0;
 
     } else if (type == "toast") {
-        screen.toast(String(doc["text"] | ""), String(doc["level"] | "info"));
+        if (doc["voll"].is<JsonObject>()) screen.toastFull(doc["voll"].as<JsonObject>());
+        else screen.toast(String(doc["text"] | ""), String(doc["level"] | "info"));
 
     } else if (type == "beep") {
         buzzer.play(String(doc["pattern"] | "ok"));
@@ -462,12 +463,14 @@ void loop() {
     String code;
     if (bleScanner.readCode(code)) {
         screen.wake();
+        screen.dismissFull();   // der naechste Scan ersetzt die alte Meldung
         net.noteUserActivity();
         buzzer.play("scan");
         sendScan(code, "ble");
     }
     if (usbHost.readCode(code)) {
         screen.wake();
+        screen.dismissFull();   // der naechste Scan ersetzt die alte Meldung
         net.noteUserActivity();
         buzzer.play("scan");
         sendScan(code, "usb");
@@ -479,6 +482,7 @@ void loop() {
     ButtonEvent taste = buttons.poll();
     if (taste != ButtonEvent::None) net.noteUserActivity();
     if (taste != ButtonEvent::None && screen.wake()) taste = ButtonEvent::None;  // weckt nur
+    if (taste != ButtonEvent::None && screen.dismissFull()) taste = ButtonEvent::None;  // schliesst nur
     switch (taste) {
         case ButtonEvent::Back:
             if (screen.screenId() != LOCAL_SCREEN_ID) sendTap("back");
@@ -495,6 +499,8 @@ void loop() {
     // sonst loeste man beim Aufwecken blind eine Kachel aus, die man gar
     // nicht gesehen hat.
     if (gesture.type != GestureType::None && screen.wake()) gesture.type = GestureType::None;
+    // Ebenso schliesst sie eine Vollbildmeldung, ohne darunter etwas auszuloesen.
+    if (gesture.type != GestureType::None && screen.dismissFull()) gesture.type = GestureType::None;
     switch (gesture.type) {
         case GestureType::Tap: {
             const Action action = screen.handleTouch(gesture.x, gesture.y);
